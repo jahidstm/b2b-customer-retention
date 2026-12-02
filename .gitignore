@@ -1,0 +1,23 @@
+# UCI Online Retail II: the raw file and anything row-level stay local
+data/raw/*
+!data/raw/.gitkeep
+data/processed/clean_*
+powerbi/data/
+*.zip
+*.parquet
+
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+*.env
+pgpass.conf
+~$*
+*.pbix
+*.tmp
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+TASKS.md
+.DS_Store
+Thumbs.db
+desktop.ini
