@@ -1,0 +1,32 @@
+table fact_cohort_buyer
+
+	measure 'Cohort Size' = CALCULATE(DISTINCTCOUNT(fact_cohort_buyer[buyer_id]), fact_cohort_buyer[months_since] = 0)
+		formatString: #,0
+
+	measure 'Retention %' = DIVIDE(DISTINCTCOUNT(fact_cohort_buyer[buyer_id]), [Cohort Size])
+		formatString: 0.0%;-0.0%;0.0%
+
+	column buyer_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: buyer_id
+
+	column months_since
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: months_since
+
+	partition fact_cohort_buyer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\fact_cohort_buyer.csv"),[Delimiter=",", Columns=2, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"buyer_id", Int64.Type}, {"months_since", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

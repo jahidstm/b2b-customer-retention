@@ -1,0 +1,138 @@
+table dim_buyer
+
+	measure 'Buyers' = COUNTROWS(dim_buyer)
+		formatString: #,0
+
+	measure 'Buyer Revenue' = SUM(dim_buyer[revenue])
+		formatString: #,0
+
+	measure '% of Buyers' = DIVIDE([Buyers], CALCULATE([Buyers], REMOVEFILTERS(dim_buyer[segment], dim_buyer[segment_rank])))
+		formatString: 0.0%;-0.0%;0.0%
+
+	measure '% of Buyer Revenue' = DIVIDE([Buyer Revenue], CALCULATE([Buyer Revenue], REMOVEFILTERS(dim_buyer[segment], dim_buyer[segment_rank])))
+		formatString: 0.0%;-0.0%;0.0%
+
+	measure 'Revenue per Buyer' = DIVIDE([Buyer Revenue], [Buyers])
+		formatString: #,0
+
+	measure 'Median Days Since Last Order' = MEDIAN(dim_buyer[recency_days])
+		formatString: #,0
+
+	measure 'Median Orders' = MEDIAN(dim_buyer[orders])
+		formatString: #,0
+
+	measure 'First-time Buyers' = CALCULATE([Buyers], dim_buyer[eligible90] = 1)
+		formatString: #,0
+
+	measure '% Back in 90 Days' = DIVIDE(CALCULATE([Buyers], dim_buyer[back90] = 1), [First-time Buyers])
+		formatString: 0.0%;-0.0%;0.0%
+
+	measure '% Back in 30 Days' = DIVIDE(CALCULATE([Buyers], dim_buyer[back30] = 1), [First-time Buyers])
+		formatString: 0.0%;-0.0%;0.0%
+
+	column buyer_id
+		dataType: int64
+		isKey
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: buyer_id
+
+	column segment
+		dataType: string
+		sortByColumn: segment_rank
+		summarizeBy: none
+		sourceColumn: segment
+
+	column segment_rank
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: segment_rank
+
+	column market
+		dataType: string
+		summarizeBy: none
+		sourceColumn: market
+
+	column country
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country
+
+	column cohort
+		dataType: string
+		summarizeBy: none
+		sourceColumn: cohort
+
+	column first_value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: first_value
+
+	column value_fifth
+		dataType: string
+		summarizeBy: none
+		sourceColumn: value_fifth
+
+	column eligible90
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: eligible90
+
+	column back90
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: back90
+
+	column back30
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: back30
+
+	column days_to_second
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: days_to_second
+
+	column orders
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: orders
+
+	column revenue
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: revenue
+
+	column recency_days
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: recency_days
+
+	partition dim_buyer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\dim_buyer.csv"),[Delimiter=",", Columns=15, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"buyer_id", Int64.Type}, {"segment", type text}, {"segment_rank", Int64.Type}, {"market", type text}, {"country", type text}, {"cohort", type text}, {"first_value", type number}, {"value_fifth", type text}, {"eligible90", Int64.Type}, {"back90", Int64.Type}, {"back30", Int64.Type}, {"days_to_second", Int64.Type}, {"orders", Int64.Type}, {"revenue", type number}, {"recency_days", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

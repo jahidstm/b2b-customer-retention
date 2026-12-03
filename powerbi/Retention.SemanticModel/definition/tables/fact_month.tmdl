@@ -1,0 +1,83 @@
+table fact_month
+
+	measure 'Sale Revenue' = SUM(fact_month[sale_revenue])
+		formatString: #,0
+
+	measure '% Revenue No Buyer' = DIVIDE(SUM(fact_month[revenue_no_buyer]), [Sale Revenue])
+		formatString: 0.0%;-0.0%;0.0%
+
+	measure 'New Buyers' = SUM(fact_month[new_buyers])
+		formatString: #,0
+
+	measure 'Returning Buyers' = SUM(fact_month[returning_buyers])
+		formatString: #,0
+
+	measure 'Cancelled Value' = SUM(fact_month[cancelled_value])
+		formatString: #,0
+
+	measure 'Same-day Reversal' = SUM(fact_month[same_day_reversal_value])
+		formatString: #,0
+
+	measure 'Other Cancellations' = [Cancelled Value] - [Same-day Reversal]
+		formatString: #,0
+
+	measure 'Cancelled % of Sales' = DIVIDE([Cancelled Value], [Sale Revenue])
+		formatString: 0.0%;-0.0%;0.0%
+
+	measure '% Same-day Reversal' = DIVIDE([Same-day Reversal], [Cancelled Value])
+		formatString: 0.0%;-0.0%;0.0%
+
+	column order_month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_month
+
+	column sale_revenue
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: sale_revenue
+
+	column new_buyers
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: new_buyers
+
+	column returning_buyers
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: returning_buyers
+
+	column cancelled_value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: cancelled_value
+
+	column same_day_reversal_value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: same_day_reversal_value
+
+	column revenue_no_buyer
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: revenue_no_buyer
+
+	partition fact_month = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\fact_month.csv"),[Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_month", type text}, {"sale_revenue", type number}, {"new_buyers", Int64.Type}, {"returning_buyers", Int64.Type}, {"cancelled_value", type number}, {"same_day_reversal_value", type number}, {"revenue_no_buyer", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

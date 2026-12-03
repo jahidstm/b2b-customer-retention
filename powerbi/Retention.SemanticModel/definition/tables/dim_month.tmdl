@@ -1,0 +1,35 @@
+table dim_month
+
+	column order_month
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: order_month
+
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column year
+		dataType: string
+		summarizeBy: none
+		sourceColumn: year
+
+	column partial
+		dataType: string
+		summarizeBy: none
+		sourceColumn: partial
+
+	partition dim_month = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\dim_month.csv"),[Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_month", type text}, {"month_start", type date}, {"year", type text}, {"partial", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

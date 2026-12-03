@@ -1,0 +1,52 @@
+table fact_order
+
+	measure 'Orders' = COUNTROWS(fact_order)
+		formatString: #,0
+
+	measure 'Active Buyers' = DISTINCTCOUNT(fact_order[buyer_id])
+		formatString: #,0
+
+	measure 'Avg Order Value' = AVERAGE(fact_order[value])
+		formatString: #,0
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column buyer_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: buyer_id
+
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column order_month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_month
+
+	column value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: value
+
+	partition fact_order = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\fact_order.csv"),[Delimiter=",", Columns=5, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_id", type text}, {"buyer_id", Int64.Type}, {"order_date", type date}, {"order_month", type text}, {"value", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

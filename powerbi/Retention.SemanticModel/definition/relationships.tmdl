@@ -1,0 +1,15 @@
+relationship fact_month_order_month
+	fromColumn: fact_month.order_month
+	toColumn: dim_month.order_month
+
+relationship fact_order_order_month
+	fromColumn: fact_order.order_month
+	toColumn: dim_month.order_month
+
+relationship fact_order_buyer_id
+	fromColumn: fact_order.buyer_id
+	toColumn: dim_buyer.buyer_id
+
+relationship fact_cohort_buyer_buyer_id
+	fromColumn: fact_cohort_buyer.buyer_id
+	toColumn: dim_buyer.buyer_id

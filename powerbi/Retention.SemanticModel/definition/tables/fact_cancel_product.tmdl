@@ -1,0 +1,49 @@
+table fact_cancel_product
+
+	measure 'Product Cancelled Value' = SUM(fact_cancel_product[cancelled_value])
+		formatString: #,0
+
+	column rank
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: rank
+
+	column stock_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: stock_code
+
+	column description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: description
+
+	column cancelled_value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: cancelled_value
+
+	column same_day_reversal_value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: same_day_reversal_value
+
+	column top10
+		dataType: string
+		summarizeBy: none
+		sourceColumn: top10
+
+	partition fact_cancel_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\Users\user\Documents\Projects\data_analytics\b2b-customer-retention\powerbi\data\fact_cancel_product.csv"),[Delimiter=",", Columns=6, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"rank", Int64.Type}, {"stock_code", type text}, {"description", type text}, {"cancelled_value", type number}, {"same_day_reversal_value", type number}, {"top10", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,75 @@
+// Measures for Retention.
+// Use: Power BI Desktop -> DAX query view -> paste the whole file -> Run
+//      -> click "Update model: Add new measure" above each MEASURE line.
+// Money is revenue (quantity x price), before cost. Buyer measures leave out rows with no Customer ID.
+DEFINE
+    // sale revenue in the selected months, including lines with no buyer
+    MEASURE fact_month[Sale Revenue] = SUM(fact_month[sale_revenue])
+
+    // share of sale revenue on lines with no Customer ID
+    MEASURE fact_month[% Revenue No Buyer] = DIVIDE(SUM(fact_month[revenue_no_buyer]), [Sale Revenue])
+
+    // buyers placing their first order in the data that month (December 2009: everyone)
+    MEASURE fact_month[New Buyers] = SUM(fact_month[new_buyers])
+
+    // buyers with an order that month who had ordered in an earlier month
+    MEASURE fact_month[Returning Buyers] = SUM(fact_month[returning_buyers])
+
+    // value of product lines on cancellation invoices
+    MEASURE fact_month[Cancelled Value] = SUM(fact_month[cancelled_value])
+
+    // cancellations that undo an order the same buyer placed earlier that day (same item and quantity)
+    MEASURE fact_month[Same-day Reversal] = SUM(fact_month[same_day_reversal_value])
+
+    MEASURE fact_month[Other Cancellations] = [Cancelled Value] - [Same-day Reversal]
+
+    MEASURE fact_month[Cancelled % of Sales] = DIVIDE([Cancelled Value], [Sale Revenue])
+
+    MEASURE fact_month[% Same-day Reversal] = DIVIDE([Same-day Reversal], [Cancelled Value])
+
+    // orders = sale invoices with a buyer
+    MEASURE fact_order[Orders] = COUNTROWS(fact_order)
+
+    MEASURE fact_order[Active Buyers] = DISTINCTCOUNT(fact_order[buyer_id])
+
+    MEASURE fact_order[Avg Order Value] = AVERAGE(fact_order[value])
+
+    // buyers in the selection (every buyer with at least one order)
+    MEASURE dim_buyer[Buyers] = COUNTROWS(dim_buyer)
+
+    MEASURE dim_buyer[Buyer Revenue] = SUM(dim_buyer[revenue])
+
+    // share of all buyers in the selection (the market slicer applies, the segment does not)
+    MEASURE dim_buyer[% of Buyers] =
+        DIVIDE([Buyers], CALCULATE([Buyers], REMOVEFILTERS(dim_buyer[segment], dim_buyer[segment_rank])))
+
+    // share of buyer revenue in the selection (the market slicer applies, the segment does not)
+    MEASURE dim_buyer[% of Buyer Revenue] =
+        DIVIDE([Buyer Revenue], CALCULATE([Buyer Revenue], REMOVEFILTERS(dim_buyer[segment], dim_buyer[segment_rank])))
+
+    MEASURE dim_buyer[Revenue per Buyer] = DIVIDE([Buyer Revenue], [Buyers])
+
+    // days from the last order to 10 December 2011
+    MEASURE dim_buyer[Median Days Since Last Order] = MEDIAN(dim_buyer[recency_days])
+
+    MEASURE dim_buyer[Median Orders] = MEDIAN(dim_buyer[orders])
+
+    // buyers whose first order is from January 2010 to August 2011, so each has 90 days of data after it
+    MEASURE dim_buyer[First-time Buyers] = CALCULATE([Buyers], dim_buyer[eligible90] = 1)
+
+    // share of first-time buyers with a second order on a later day within 90 days
+    MEASURE dim_buyer[% Back in 90 Days] =
+        DIVIDE(CALCULATE([Buyers], dim_buyer[back90] = 1), [First-time Buyers])
+
+    MEASURE dim_buyer[% Back in 30 Days] =
+        DIVIDE(CALCULATE([Buyers], dim_buyer[back30] = 1), [First-time Buyers])
+
+    // buyers in the cohort: those active in month 0 (the first order month)
+    MEASURE fact_cohort_buyer[Cohort Size] =
+        CALCULATE(DISTINCTCOUNT(fact_cohort_buyer[buyer_id]), fact_cohort_buyer[months_since] = 0)
+
+    // share of the cohort with an order that many months after the first order month
+    MEASURE fact_cohort_buyer[Retention %] =
+        DIVIDE(DISTINCTCOUNT(fact_cohort_buyer[buyer_id]), [Cohort Size])
+
+    MEASURE fact_cancel_product[Product Cancelled Value] = SUM(fact_cancel_product[cancelled_value])
