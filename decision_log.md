@@ -74,3 +74,35 @@ Checks in the script: the two overlap copies are compared row by row and must be
 before and after cleaning differ by exactly the overlap; sale lines have positive quantity and price; cancel
 lines have negative quantity; zero-price lines have price 0; buyer IDs are five-digit whole numbers.
 Result: 1,067,371 raw rows become 1,044,848 clean rows; net revenue falls from 19,287,251 to 18,909,762.
+
+## Notes from the SQL step (`sql/`, `scripts/03_load_db.py`, `scripts/04_run_queries.py`)
+
+- **The clean table is loaded with `COPY`** (1,044,848 rows, 45 seconds). The script checks the row count, the
+  net revenue, the count per line type and the number of buyers against the CSV. It also runs `ANALYZE`:
+  without statistics after a bulk load, the cancellation query took more than 8 minutes. With statistics and an
+  index on (buyer, item) for sale lines, all five queries run in under 10 seconds.
+- **RFM scores use `PERCENT_RANK`, not `NTILE(5)`.** 1,618 buyers placed exactly one order, and `NTILE` would give
+  buyers with identical frequency different scores. With `PERCENT_RANK`, equal values always share a score, so
+  the groups are not equal in size (frequency groups hold 1,618, 945, 1,148, 1,025 and 1,116 buyers).
+- **Six segments from recency (R) and frequency (F) only:** Champions (R at least 4, F at least 4), Loyal (R at
+  least 3, F at least 3), New or promising (R at least 4), Cooling (R = 3), At risk (R at most 2, F at least 3)
+  and Lost. Monetary value is reported per segment but not used to define it. Recency counts from 10 December
+  2011, the day after the data ends.
+- **One query more than planned.** Returns are split into `04_returns.sql` (by month) and
+  `05_returns_pareto.sql` (top 100 products with a running share), and a `cancel_lines` view marks
+  cancellations that undo an order placed earlier the same day by the same buyer for the same item and quantity.
+  Those same-day reversals are 1,253 of the 17,974 cancelled lines and 340,665 of the 719,693 cancelled value
+  (47.3%). Two orders account for 245,670 of that: the 80,995-unit order (168,470) and a 74,215-unit order of
+  a ceramic storage jar (77,200). Without those two orders, same-day reversals are about a fifth of the rest
+  (20.1%, from monthly figures that are rounded to whole pounds).
+- **"Never returned" depends on how long a cohort has been observed.** It is 9.4% for the December 2009 cohort
+  (23 months observed) but 62.4% for the October 2011 cohort (1 month), only because the later cohorts have had
+  less time. `months_observed` is in the output. Comparisons across cohorts must use a fixed window (for
+  example "returned within 3 months") and only cohorts that have had that long.
+- **The month-1 retention for the November 2011 cohort (14.1%)** is measured over 9 days of December and is not
+  comparable. It is marked partial in the output.
+- **Outputs.** `data/processed/sql_*.csv` hold monthly, cohort, segment and product aggregates only, with no
+  buyer or invoice. The script asserts this.
+- **Cross-checks against pandas on the clean file:** June 2010 buyers (1,034) and orders, the January 2010
+  cohort (368 buyers, 79 back in February, 21.5%, and its never-returned share), all six RFM segment sizes and
+  their revenue, and the total cancelled value (719,693) all match.
